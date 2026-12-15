@@ -1,0 +1,6 @@
+{
+  "name": "SIRAT",
+  "description": "Islamic Life & AI Guide — Quran, Hadith, Prayer Times, Qibla Compass, Daily Duas, Hijri Calendar, and AI Islamic Guide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

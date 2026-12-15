@@ -1,0 +1,180 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['en', 'ar', 'ur', 'hi', 'hi-en', 'bn', 'tr', 'id', 'ms', 'fr', 'es'];
+    }
+
+    function isValidCalculationMethod(method) {
+      return method in ['MWL', 'ISNA', 'EGYPT', 'MAKKAH', 'KARACHI', 'TEHRAN'];
+    }
+
+    function isValidAsrJuristic(asr) {
+      return asr in ['SHAFI', 'HANAFI'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() <= 100 &&
+             isValidLanguage(data.preferredLanguage) &&
+             isValidCalculationMethod(data.calculationMethod) &&
+             isValidAsrJuristic(data.asrJuristic) &&
+             data.arabicFontSizeSp is int &&
+             data.arabicFontSizeSp >= 18 &&
+             data.arabicFontSizeSp <= 46 &&
+             data.lastSurahNumber is int &&
+             data.lastSurahNumber >= 1 &&
+             data.lastSurahNumber <= 114 &&
+             data.lastAyahNumber is int &&
+             data.lastAyahNumber >= 1 &&
+             data.lastAyahNumber <= 286 &&
+             data.tasbeehTotalCount is int &&
+             data.tasbeehTotalCount >= 0 &&
+             data.tasbeehTotalCount <= 10000000 &&
+             data.analyticsOptOut is bool &&
+             data.prayerNotificationsEnabled is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.type in ['QURAN', 'HADITH', 'DUA'] &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 160 &&
+             data.subtitle is string &&
+             data.subtitle.size() <= 200 &&
+             data.arabicText is string &&
+             data.arabicText.size() <= 2500 &&
+             data.translationText is string &&
+             data.translationText.size() <= 2500 &&
+             data.reference is string &&
+             data.reference.size() >= 1 &&
+             data.reference.size() <= 120 &&
+             data.surahNumber is int &&
+             data.surahNumber >= 0 &&
+             data.surahNumber <= 114 &&
+             data.ayahNumber is int &&
+             data.ayahNumber >= 0 &&
+             data.ayahNumber <= 286 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredLanguage', 'calculationMethod',
+                         'asrJuristic', 'arabicFontSizeSp', 'lastSurahNumber', 'lastAyahNumber',
+                         'tasbeehTotalCount', 'analyticsOptOut', 'prayerNotificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'preferredLanguage', 'calculationMethod',
+                         'asrJuristic', 'arabicFontSizeSp', 'lastSurahNumber', 'lastAyahNumber',
+                         'tasbeehTotalCount', 'analyticsOptOut', 'prayerNotificationsEnabled',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Update reading progress
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastSurahNumber', 'lastAyahNumber', 'updatedAt'
+                         ]) ||
+                         // Action: Update preferences / language / privacy / tasbeeh
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'preferredLanguage', 'calculationMethod',
+                           'asrJuristic', 'arabicFontSizeSp', 'tasbeehTotalCount',
+                           'analyticsOptOut', 'prayerNotificationsEnabled', 'updatedAt'
+                         ]) ||
+                         // Action: Full sync of mutable profile fields
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'preferredLanguage', 'calculationMethod',
+                           'asrJuristic', 'arabicFontSizeSp', 'lastSurahNumber', 'lastAyahNumber',
+                           'tasbeehTotalCount', 'analyticsOptOut', 'prayerNotificationsEnabled',
+                           'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'title', 'subtitle', 'arabicText',
+                           'translationText', 'reference', 'surahNumber', 'ayahNumber',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'title', 'subtitle', 'arabicText',
+                           'translationText', 'reference', 'surahNumber', 'ayahNumber',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidBookmark(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookmarkId) &&
+                         isValidBookmark(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subtitle', 'arabicText', 'translationText', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+    }
+  }
+}

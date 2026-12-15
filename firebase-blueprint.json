@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's SIRAT preferences, reading progress, and privacy controls.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in account screen."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "ar", "ur", "hi", "hi-en", "bn", "tr", "id", "ms", "fr", "es"],
+          "description": "Language code selected by the user."
+        },
+        "calculationMethod": {
+          "type": "string",
+          "enum": ["MWL", "ISNA", "EGYPT", "MAKKAH", "KARACHI", "TEHRAN"],
+          "description": "Prayer time calculation authority."
+        },
+        "asrJuristic": {
+          "type": "string",
+          "enum": ["SHAFI", "HANAFI"],
+          "description": "Juristic method for Asr prayer time."
+        },
+        "arabicFontSizeSp": {
+          "type": "integer",
+          "description": "Quran Arabic text font size in sp (18..44)."
+        },
+        "lastSurahNumber": {
+          "type": "integer",
+          "description": "Last read Surah number (1..114)."
+        },
+        "lastAyahNumber": {
+          "type": "integer",
+          "description": "Last read Ayah number (1..286)."
+        },
+        "tasbeehTotalCount": {
+          "type": "integer",
+          "description": "Lifetime dhikr counter total."
+        },
+        "analyticsOptOut": {
+          "type": "boolean",
+          "description": "Privacy toggle to disable optional usage telemetry."
+        },
+        "prayerNotificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether prayer time reminders are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (clients write FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (clients write FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredLanguage",
+        "calculationMethod",
+        "asrJuristic",
+        "arabicFontSizeSp",
+        "lastSurahNumber",
+        "lastAyahNumber",
+        "tasbeehTotalCount",
+        "analyticsOptOut",
+        "prayerNotificationsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "Saved Quran ayah, authentic Hadith, or daily Dua bookmark owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["QURAN", "HADITH", "DUA"],
+          "description": "Category of the saved item."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short title or Surah/Hadith heading."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Secondary label or collection name."
+        },
+        "arabicText": {
+          "type": "string",
+          "description": "Original Arabic text."
+        },
+        "translationText": {
+          "type": "string",
+          "description": "Translated text."
+        },
+        "reference": {
+          "type": "string",
+          "description": "Exact citation (e.g. Quran 2:255 or Sahih al-Bukhari 1)."
+        },
+        "surahNumber": {
+          "type": "integer",
+          "description": "Surah number (1..114) for Quran bookmarks or 0 otherwise."
+        },
+        "ayahNumber": {
+          "type": "integer",
+          "description": "Ayah number (1..286) for Quran bookmarks or 0 otherwise."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmark was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when bookmark was updated."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "title",
+        "subtitle",
+        "arabicText",
+        "translationText",
+        "reference",
+        "surahNumber",
+        "ayahNumber",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user settings, reading progress, and privacy controls."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": {
+        "$ref": "#/entities/Bookmark"
+      },
+      "description": "Per-user saved Quran, Hadith, and Dua bookmarks."
+    }
+  }
+}
